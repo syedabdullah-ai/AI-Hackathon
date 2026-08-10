@@ -1,0 +1,9 @@
+Person,Team,Score,Amount,Event_Date,Status
+Ali,A,82,1200,2025-01-05,Active
+Sara,B,91,1800,2025-01-12,Active
+Hamza,A,74,950,2025-02-03,Inactive
+Ayesha,C,88,2100,2025-02-18,Active
+Bilal,B,95,2600,2025-03-01,Active
+Zara,A,79,1450,2025-03-14,Active
+Usman,C,67,800,2025-04-02,Inactive
+Hina,B,90,2250,2025-04-15,Active
