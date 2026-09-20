@@ -10,10 +10,11 @@ import json
 from io import BytesIO
 from datetime import datetime
 import base64
+from pathlib import Path
 
 try:
     from dotenv import load_dotenv
-    load_dotenv(override=True)
+    load_dotenv(dotenv_path=Path(__file__).with_name(".env"), override=True)
 except Exception:
     pass
 
@@ -627,6 +628,11 @@ def load_css():
             font-weight: 700;
             animation: pulse 2.2s ease-in-out infinite;
         }
+        .status-ribbon.status-success {
+            background: rgba(34, 197, 94, 0.18);
+            border-color: rgba(74, 222, 128, 0.48);
+            color: #bbf7d0;
+        }
         .status-dot {
             width: 8px;
             height: 8px;
@@ -873,10 +879,10 @@ def _groq_request(messages, max_tokens=1200, temperature=0.15):
         return None, "The requests package is not installed."
 
     key = os.getenv("GROQ_API_KEY", "").strip().strip('"').strip("'")
-    if not key:
-        return None, "GROQ_API_KEY is missing from .env."
+    if not key or key in {"your_new_groq_key_here", "your_key_here"}:
+        return None, "GROQ_API_KEY is missing or still a placeholder in .env."
 
-    model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
     try:
         r = requests.post(
             "https://api.groq.com/openai/v1/chat/completions",
@@ -1717,7 +1723,10 @@ with st.sidebar:
     if st.button("🔌 Test AI Connection", width="stretch"):
         ok, msg = check_ai_connection()
         if ok:
-            st.success("🟢 AI Connected")
+            st.markdown(
+                "<div class='status-ribbon status-success'><span class='status-dot'></span> API connected successfully</div>",
+                unsafe_allow_html=True,
+            )
         else:
             st.error(msg)
     if st.button("🧪 Use Sample Data", width="stretch"):
