@@ -650,6 +650,34 @@ def load_css():
             border-radius: 12px;
             font-weight: 600;
         }
+        /* Connection notices use explicit semantic colors, not Streamlit's theme
+           accent or generated Emotion class names. Other native alerts are untouched. */
+        .groq-connection-notice {
+            display: block;
+            margin: 0.5rem 0;
+            padding: 0.75rem 0.85rem;
+            border: 1px solid;
+            border-left-width: 4px;
+            border-radius: 12px;
+            overflow-wrap: anywhere;
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+        .groq-connection-notice[data-state="success"] {
+            background-color: #103d29;
+            border-color: #37c77c;
+            color: #d3fbe2;
+        }
+        .groq-connection-notice[data-state="error"] {
+            background-color: #481f2a;
+            border-color: #f87171;
+            color: #ffe0e0;
+        }
+        .groq-connection-notice strong {
+            color: inherit;
+            display: block;
+            margin-bottom: 0.2rem;
+        }
         /* Responsive */
         @media (max-width: 600px) {
             .metric-value { font-size: 1.6rem; }
@@ -951,6 +979,18 @@ def check_ai_connection():
         temperature=0,
     )
     return bool(text), (error or "AI connected successfully.")
+
+
+def render_connection_notice(ok, message):
+    """Render the fixed semantic palette; never interpolate unescaped API text."""
+    state = "success" if ok else "error"
+    role = "status" if ok else "alert"
+    label = "Connection successful" if ok else "Connection failed"
+    st.markdown(
+        f'<div class="groq-connection-notice" data-state="{state}" role="{role}">'
+        f'<strong>{label}</strong>{escape(str(message))}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _column_profile(df):
@@ -1513,10 +1553,7 @@ with st.sidebar:
         st.caption("Groq key configured on the server.")
         if st.button("Test AI Connection (no dataset sent)", width="stretch"):
             ok, msg = check_ai_connection()
-            if ok:
-                st.success(msg)
-            else:
-                st.error(msg)
+            render_connection_notice(ok, msg)
     else:
         st.caption("No AI key configured. All local analytics remain available.")
     st.markdown("</div>", unsafe_allow_html=True)
