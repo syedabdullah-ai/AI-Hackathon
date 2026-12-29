@@ -960,13 +960,15 @@ def _groq_request(messages, max_tokens=1200, temperature=0.15):
             timeout=60,
         )
         if r.ok:
-            data = r.json()
-            return data["choices"][0]["message"]["content"].strip(), None
+            try:
+                content = r.json()["choices"][0]["message"]["content"]
+            except (ValueError, KeyError, IndexError, TypeError):
+                return None, "Groq returned an invalid response. Try again."
+            if not isinstance(content, str):
+                return None, "Groq returned an invalid response. Try again."
+            return content.strip(), None
 
-        try:
-            msg = r.json().get("error", {}).get("message", r.text)
-        except Exception:
-            msg = r.text
+        # Do not expose raw provider error bodies or credentials in the UI.
         return None, f"Groq API rejected the request (HTTP {r.status_code}). Check model availability or account settings."
     except Exception as exc:
         return None, "Could not reach Groq. Check the connection and try again."
@@ -975,10 +977,16 @@ def _groq_request(messages, max_tokens=1200, temperature=0.15):
 def check_ai_connection():
     text, error = _groq_request(
         [{"role": "user", "content": "Reply with exactly OK."}],
-        max_tokens=16,
+        max_tokens=128,
         temperature=0,
     )
-    return bool(text), (error or "AI connected successfully.")
+    # Connectivity is determined by an accepted, structurally valid response,
+    # not whether the reasoning model emitted visible answer text.
+    if error is not None or not isinstance(text, str):
+        return False, error or "Groq returned an invalid test response. Try again."
+    if not text.strip():
+        return True, "AI connected successfully. Groq accepted the test request but returned no visible answer text."
+    return True, "AI connected successfully."
 
 
 def render_connection_notice(ok, message):
